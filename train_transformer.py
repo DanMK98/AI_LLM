@@ -113,6 +113,7 @@ def parse_args(argv=None):
         ),
     )
     parser.add_argument("--output-dir", type=Path, default=ROOT / "experiments" / "transformer_checkpoints")
+    parser.add_argument(("--input"), type=Path, default=ROOT / "data" / "input.txt",)
     args = parser.parse_args(argv)
     if args.tokenizer and not args.scratch:
         parser.error("--tokenizer requires --scratch. Resume/weights use the checkpoint tokenizer.")
@@ -179,11 +180,11 @@ def main(argv=None):
     torch.manual_seed(42)
     train_rng = torch.Generator().manual_seed(42)
 
-    text = (ROOT / "data" / "input.txt").read_text(encoding="utf-8")
+    text = args.input.read_text(encoding="utf-8")
     text_sha256 = hashlib.sha256(text.encode("utf-8")).hexdigest()
     split = int(0.8 * len(text))
     if args.resume and checkpoint.get("text_sha256", text_sha256) != text_sha256:
-        raise ValueError("data/input.txt changed since this checkpoint; use --weights for a new run.")
+        raise ValueError(f"{args.input} has changed since the checkpoint was created; use --weights to continue training on the new text or --scratch to start over.")
     if checkpoint:
         tokenizer = tokenizer_from_checkpoint(checkpoint)
     elif args.tokenizer:
