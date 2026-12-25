@@ -89,7 +89,7 @@ def prepare(source, output_dir, seed=42, context_size=64):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--source", type=Path, default=ROOT / "experiments" / "transformer_finetune" / "best.pt"
+        "--source", type=Path, default=ROOT / "experiments" / "6-layers" / "best.pt"
     )
     parser.add_argument("--context-size", type=int, default=64)
     parser.add_argument("--output-dir", type=Path)

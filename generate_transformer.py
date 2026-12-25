@@ -67,7 +67,7 @@ def main(argv=None):
     with torch.inference_mode():
         for _ in range(args.length):
             context = torch.tensor([generated[-model.context_size:]], dtype=torch.long, device=device)
-            scores, _ = model(context)
+            scores = model(context)
             probabilities = torch.softmax(scores[0, -1] / args.temperature, dim=-1)
             if args.top_k > 0:
                 k = min(args.top_k, probabilities.size(-1))
