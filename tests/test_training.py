@@ -1,6 +1,7 @@
 """Short checkpoint integration tests; never write production checkpoints."""
 
 import hashlib
+
 import random
 import tempfile
 import unittest
@@ -9,7 +10,8 @@ from unittest.mock import patch
 
 import torch
 
-import train_transformer as training
+from llm import training
+from tests.fixtures import make_checkpoint
 
 
 class TrainingTests(unittest.TestCase):
@@ -28,10 +30,12 @@ class TrainingTests(unittest.TestCase):
 
     def test_checkpoint_resume_and_legacy_preservation(self):
         torch.set_num_threads(1)
-        before = hashlib.sha256(training.LEGACY.read_bytes()).hexdigest()
+        legacy = make_checkpoint(self, 32)
+        before = hashlib.sha256(legacy.read_bytes()).hexdigest()
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             common = [
+                "--weights", str(legacy),
                 "--device", "cpu",
                 "--batch-size", "2",
                 "--eval-batches", "1",
@@ -45,6 +49,13 @@ class TrainingTests(unittest.TestCase):
                 "--resume", str(root / "split/latest.pt"),
                 "--output-dir", str(root / "split"),
             ])
+            changed = root / "changed.txt"
+            changed.write_text("changed corpus", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "has changed"):
+                training.main([
+                    "--resume", str(root / "split/latest.pt"), "--input", str(changed),
+                    "--device", "cpu", "--output-dir", str(root / "changed"),
+                ])
             whole = torch.load(root / "whole/latest.pt", weights_only=True)
             split = torch.load(root / "split/latest.pt", weights_only=True)
             self.assertEqual(split["step"], 2)
@@ -96,7 +107,7 @@ class TrainingTests(unittest.TestCase):
                     "--resume", str(root / "cuda/latest.pt"),
                     "--output-dir", str(root / "back"),
                 ])
-        self.assertEqual(before, hashlib.sha256(training.LEGACY.read_bytes()).hexdigest())
+        self.assertEqual(before, hashlib.sha256(legacy.read_bytes()).hexdigest())
 
 
 if __name__ == "__main__":

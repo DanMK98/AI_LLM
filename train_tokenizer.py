@@ -5,15 +5,13 @@ from pathlib import Path
 
 from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers
 
-from text_tokenizer import SubwordTokenizer
+from llm.text_tokenizer import SubwordTokenizer
+from llm.paths import ROOT, SAMPLE
 
 
-ROOT = Path(__file__).resolve().parent
-
-
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument("--input", type=Path, default=ROOT / "data" / "input.txt", help="Text file to learn a tokenizer from")
+    parser.add_argument("--input", type=Path, default=SAMPLE, help="Text file to learn a tokenizer from")
     parser.add_argument("--vocab-size", type=int, default=2048, help="Requested vocabulary size (actual size may be smaller)")
     parser.add_argument("--min-frequency", type=int, default=2, help="Minimum frequency for subword inclusion")
     parser.add_argument(
@@ -21,7 +19,7 @@ def main():
         type=Path,
         default=ROOT / "experiments" / "finance_bpe_2048",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     if args.vocab_size < 256:
         parser.error("Byte-level BPE needs at least 256 vocabulary entries.")
@@ -119,7 +117,7 @@ def main():
 
     print(f"\nActual vocabulary size: {wrapped.vocab_size}")
     print(f"Example text: {sample}")
-    print(f"Token pieces: {encoded.tokens}")
+    print(f"Token pieces: {encoded.tokens!a}")
     print(f"Token IDs: {encoded.ids}")
     print(f"Decoded: {wrapped.decode(encoded.ids)}")
     print(f"\nSaved: {tokenizer_path}")

@@ -3,12 +3,14 @@
 import argparse
 from pathlib import Path
 
+from llm.paths import ROOT
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from attention import CausalSelfAttention
-from transformer_model import TransformerLanguageModel
+from llm.attention import CausalSelfAttention
+from llm.transformer_model import TransformerLanguageModel
 
 
 class OriginalMultiHeadAttention(nn.Module):
@@ -37,14 +39,13 @@ class OriginalMultiHeadAttention(nn.Module):
 
 
 def main():
-    root = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--original", type=Path, default=root / "experiments/attention_experiment/best.pt"
+        "--original", type=Path, default=ROOT / "experiments/attention_experiment/best.pt"
     )
     parser.add_argument(
         "--converted", type=Path,
-        default=root / "experiments/attention_experiment/best_qkv_weights.pt",
+        default=ROOT / "experiments/attention_experiment/best_qkv_weights.pt",
     )
     parser.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
     args = parser.parse_args()

@@ -3,8 +3,8 @@ __pycache__/
 *.py[cod]
 *.pt.tmp
 *.pt
-data/ 
+data/*
+!data/sample.txt
 *.raw
-*.txt
 tokenizer.json
 tokenizer_metadata.json

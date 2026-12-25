@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 
 import torch
 
-import train_transformer as training
+from llm import training
 
 
 class BatchConfigTests(unittest.TestCase):

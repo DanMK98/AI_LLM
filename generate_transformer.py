@@ -2,12 +2,15 @@
 
 import argparse
 import math
+import sys
 from pathlib import Path
+
+from llm.paths import ROOT
 
 import torch
 
-from transformer_model import TransformerLanguageModel
-from text_tokenizer import tokenizer_from_checkpoint
+from llm.transformer_model import TransformerLanguageModel
+from llm.text_tokenizer import tokenizer_from_checkpoint
 
 
 def main(argv=None):
@@ -16,7 +19,7 @@ def main(argv=None):
         "--checkpoint",
         type=Path,
         default=(
-            Path(__file__).resolve().parent / "experiments" / "finance_bpe_2048" / "best.pt"
+            ROOT / "experiments" / "finance_bpe_2048" / "best.pt"
         ),
     )
     parser.add_argument("--prompt", help="Starting text; defaults to checkpoint seed text")
@@ -79,7 +82,12 @@ def main(argv=None):
                 sorted_probs = sorted_probs.masked_fill(indices_to_remove, 0.0)
                 probabilities = torch.zeros_like(probabilities).scatter_(dim=-1, index=sorted_indices, src=sorted_probs)
             generated.append(torch.multinomial(probabilities, 1, generator=generator).item())
-    print(tokenizer.decode(generated))
+    text = tokenizer.decode(generated)
+    try:
+        print(text)
+    except UnicodeEncodeError:
+        # Windows pipes can use a code page that cannot represent BPE output.
+        print(text.encode(sys.stdout.encoding, errors="backslashreplace").decode(sys.stdout.encoding))
 
 
 if __name__ == "__main__":

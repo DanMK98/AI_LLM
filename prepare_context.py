@@ -7,9 +7,10 @@ from pathlib import Path
 
 import torch
 
-from train_transformer import ROOT, capture_rng, save_checkpoint
-from transformer_model import TransformerLanguageModel
-from text_tokenizer import tokenizer_from_checkpoint
+from llm.checkpoints import capture_rng, save_checkpoint
+from llm.paths import ROOT
+from llm.transformer_model import TransformerLanguageModel
+from llm.text_tokenizer import tokenizer_from_checkpoint
 
 
 def prepare(source, output_dir, seed=42, context_size=64):

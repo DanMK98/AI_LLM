@@ -9,17 +9,27 @@ from unittest.mock import patch
 
 import torch
 
+import train_tokenizer
 import generate_transformer as generation
-import train_transformer as training
+from llm import training
 from prepare_context import prepare
-from text_tokenizer import CharacterTokenizer, SubwordTokenizer, tokenizer_from_checkpoint
+from llm.text_tokenizer import CharacterTokenizer, SubwordTokenizer, tokenizer_from_checkpoint
 
 
 class SubwordTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.tokenizer_path = Path(directory.name) / "tokenizer.json"
+        train_tokenizer.main(["--output-dir", directory.name, "--vocab-size", "320"])
+        architecture = patch.object(training, "DEFAULT_ARCHITECTURE", dict(
+            context_size=128, embedding_size=32, num_heads=4, num_layers=2,
+        ))
+        architecture.start()
+        self.addCleanup(architecture.stop)
+
     def test_tokenizer_serialization(self):
-        tokenizer = SubwordTokenizer.load(
-            training.ROOT / "experiments/finance_bpe_2048/tokenizer.json"
-        )
+        tokenizer = SubwordTokenizer.load(self.tokenizer_path)
         sample = "Interest: 5.25%\n\t€100 — café 😀"
         payload = tokenizer.checkpoint_fields()
         restored = tokenizer_from_checkpoint(payload)
@@ -39,12 +49,12 @@ class SubwordTests(unittest.TestCase):
             output = Path(directory)
             training.main([
                 "--scratch", "--tokenizer",
-                str(training.ROOT / "experiments/finance_bpe_2048/tokenizer.json"),
+                str(self.tokenizer_path),
                 "--steps", "1", "--batch-size", "2", "--eval-batches", "1",
                 "--eval-every", "1", "--device", "cpu", "--output-dir", str(output),
             ])
             initial = torch.load(output / "latest.pt", weights_only=True)
-            self.assertEqual(initial["architecture"]["vocab_size"], 2048)
+            self.assertEqual(initial["architecture"]["vocab_size"], SubwordTokenizer.load(self.tokenizer_path).vocab_size)
             self.assertEqual(initial["step"], 1)
             self.assertNotIn("characters", initial)
             for name in ("best.pt", "latest.pt"):
