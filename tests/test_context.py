@@ -126,6 +126,8 @@ class ContextExtensionTests(unittest.TestCase):
             latest = torch.load(output / "latest.pt", weights_only=True)
             self.assertEqual(latest["step"], 1)
             self.assertTrue(latest["optimizer_state"]["state"])
+            for group in latest["optimizer_state"]["param_groups"]:
+                self.assertEqual(group["weight_decay"], 0.05)
         self.assertEqual(digest, hashlib.sha256(source.read_bytes()).hexdigest())
 
 
