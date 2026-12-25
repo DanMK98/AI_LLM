@@ -98,4 +98,4 @@ class MultiHeadAttention(nn.Module):
             batch, positions, embedding_size
         )
 
-        return self.projection(combined), None
+        return self.projection(combined)

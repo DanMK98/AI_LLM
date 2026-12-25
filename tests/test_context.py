@@ -46,8 +46,8 @@ class ContextExtensionTests(unittest.TestCase):
             old_model.load_state_dict(original["model_state"])
             with torch.inference_mode():
                 inputs = torch.zeros((1, 64), dtype=torch.long)
-                self.assertTrue(torch.equal(model(inputs)[0], old_model(inputs)[0]))
-                scores, _ = model(torch.zeros((1, 128), dtype=torch.long))
+                self.assertTrue(torch.equal(model(inputs), old_model(inputs)))
+                scores = model(torch.zeros((1, 128), dtype=torch.long))
                 self.assertEqual(scores.shape[1], 128)
             for invalid_size in (32, 64):
                 with self.assertRaises(ValueError):
@@ -105,8 +105,8 @@ class ContextExtensionTests(unittest.TestCase):
             new_model.load_state_dict(converted["model_state"])
             with torch.inference_mode():
                 inputs = torch.zeros((1, 32), dtype=torch.long)
-                self.assertTrue(torch.equal(old_model(inputs)[0], new_model(inputs)[0]))
-                self.assertEqual(new_model(torch.zeros((1, 64), dtype=torch.long))[0].shape[1], 64)
+                self.assertTrue(torch.equal(old_model(inputs), new_model(inputs)))
+                self.assertEqual(new_model(torch.zeros((1, 64), dtype=torch.long)).shape[1], 64)
             with self.assertRaises(ValueError):
                 prepare(source, output)
             with self.assertRaises(ValueError):

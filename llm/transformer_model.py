@@ -24,13 +24,13 @@ class TransformerBlock(nn.Module):
         self.dropout = nn.Dropout(0.2)
 
     def forward(self, x):
-        attended, weights = self.attention(self.norm1(x))
+        attended = self.attention(self.norm1(x))
         x = x + self.dropout(attended)
 
         feed_forward_output = self.feed_forward(self.norm2(x))
         x = x + self.dropout(feed_forward_output)
 
-        return x, weights
+        return x
 
 
 class TransformerLanguageModel(nn.Module):
@@ -79,7 +79,7 @@ class TransformerLanguageModel(nn.Module):
         x = self.embedding_dropout(x)
 
         for block in self.blocks:
-            x, weights = block(x)
+            x = block(x)
         scores = self.output_layer(self.final_norm(x))
 
-        return scores, weights
+        return scores

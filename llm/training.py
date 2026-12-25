@@ -33,7 +33,7 @@ def get_batch(source, generator, context_size, batch_size, device):
 
 
 def calculate_loss(model, inputs, targets):
-    scores, _ = model(inputs)
+    scores = model(inputs)
     return F.cross_entropy(scores.reshape(-1, scores.size(-1)), targets.reshape(-1))
 
 

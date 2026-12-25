@@ -35,7 +35,7 @@ class OriginalMultiHeadAttention(nn.Module):
         combined = output.transpose(1, 2).reshape(
             batch, positions, heads * head_size
         )
-        return self.projection(combined), None
+        return self.projection(combined)
 
 
 def main():
@@ -84,8 +84,8 @@ def main():
             inputs = torch.randint(
                 architecture["vocab_size"], (2, length), generator=generator
             ).to(device)
-            old_scores, _ = old_model(inputs)
-            new_scores, _ = new_model(inputs)
+            old_scores = old_model(inputs)
+            new_scores = new_model(inputs)
             difference = (new_scores - old_scores).abs().max().item()
             print(f"Context {length}: maximum absolute difference = {difference:.8g}")
             torch.testing.assert_close(
