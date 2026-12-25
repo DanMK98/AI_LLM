@@ -1,8 +1,13 @@
 """Build small, disposable checkpoints using the same code as the CLI."""
 
+import sys
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
+
+# Direct execution starts with tests/ on the import path.
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from llm import training
 

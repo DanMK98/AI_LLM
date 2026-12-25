@@ -4,10 +4,15 @@ import contextlib
 import io
 from pathlib import Path
 import tempfile
+import sys
 import unittest
 from unittest.mock import patch
 
 import torch
+
+# Running this file directly puts tests/ on the import path instead of the repo root.
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import train_tokenizer
 import generate_transformer as generation

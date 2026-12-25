@@ -2,10 +2,16 @@
 
 import contextlib
 import io
+import sys
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 import torch
+
+# Running this file directly puts tests/ on the import path instead of the repo root.
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from llm import training
 
