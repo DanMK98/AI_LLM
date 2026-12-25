@@ -5,22 +5,21 @@ from pathlib import Path
 
 from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers
 
-from text_tokenizer import SubwordTokenizer
+from llm.text_tokenizer import SubwordTokenizer
+from llm.paths import ROOT, SAMPLE
 
 
-ROOT = Path(__file__).resolve().parent
-
-
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument("--vocab-size", type=int, default=2048)
-    parser.add_argument("--min-frequency", type=int, default=2)
+    parser.add_argument("--input", type=Path, default=SAMPLE, help="Text file to learn a tokenizer from")
+    parser.add_argument("--vocab-size", type=int, default=2048, help="Requested vocabulary size (actual size may be smaller)")
+    parser.add_argument("--min-frequency", type=int, default=2, help="Minimum frequency for subword inclusion")
     parser.add_argument(
         "--output-dir",
         type=Path,
         default=ROOT / "experiments" / "finance_bpe_2048",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     if args.vocab_size < 256:
         parser.error("Byte-level BPE needs at least 256 vocabulary entries.")
@@ -35,7 +34,7 @@ def main():
         parser.error("Tokenizer files already exist. Use another output directory.")
 
     # Match the current trainer's text loading and 80/20 split.
-    text = (ROOT / "data" / "input.txt").read_text(encoding="utf-8")
+    text = args.input.read_text(encoding="utf-8")
     split = int(0.8 * len(text))
     train_text = text[:split]
     val_text = text[split:]
@@ -59,25 +58,29 @@ def main():
         show_progress=True,
     )
 
-    # Learn vocabulary and merges from training text only.
-    tokenizer.train_from_iterator([train_text], trainer=trainer)
+    # Learn vocabulary and merges from training text only in chunks.
+    chunk_size = 100_000
+    chunks = (
+        train_text[i : i + chunk_size]
+        for i in range(0, len(train_text), chunk_size)
+    )
+    tokenizer.train_from_iterator(
+        chunks,
+        trainer=trainer,
+        length=(len(train_text) + chunk_size - 1) // chunk_size
+    )
 
     wrapped = SubwordTokenizer(tokenizer)
 
-    for name, portion in (
-        ("Training", train_text),
-        ("Validation", val_text),
-    ):
-        ids = wrapped.encode(portion)
-
-        if wrapped.decode(ids) != portion:
-            raise RuntimeError(f"{name} text failed the round-trip check.")
-
-        print(
-            f"{name}: {len(portion):,} characters -> "
-            f"{len(ids):,} tokens "
-            f"({len(portion) / len(ids):.2f} characters/token)"
-        )
+    for name, portion in (("training", train_text), ("validation", val_text)):
+        token_count = 0
+        for i in range(0, len(portion), chunk_size):
+            chunk = portion[i : i + chunk_size]
+            ids = wrapped.encode(chunk)
+            if wrapped.decode(ids) != chunk:
+                raise RuntimeError(f"{name} text failed round-trip encoding/decoding at offset {i}.")
+            token_count += len(ids)
+        print(f"{name}: {len(portion):,} characters -> {token_count:,} tokens")
 
     # Check characters and whitespace beyond the financial examples.
     example = "Interest: 5.25%\n\t€100 — café 😀"
@@ -114,7 +117,7 @@ def main():
 
     print(f"\nActual vocabulary size: {wrapped.vocab_size}")
     print(f"Example text: {sample}")
-    print(f"Token pieces: {encoded.tokens}")
+    print(f"Token pieces: {encoded.tokens!a}")
     print(f"Token IDs: {encoded.ids}")
     print(f"Decoded: {wrapped.decode(encoded.ids)}")
     print(f"\nSaved: {tokenizer_path}")

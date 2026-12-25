@@ -1,62 +1,9 @@
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
+
+from .attention import MultiHeadAttention
 
 
-class MultiHeadAttention(nn.Module):
-    def __init__(self, embedding_size, num_heads):
-        super().__init__()
-
-        assert embedding_size % num_heads == 0
-
-        self.num_heads = num_heads
-        self.head_size = embedding_size // num_heads
-
-        # Produce all queries, then all keys, then all values.
-        self.qkv = nn.Linear(
-            embedding_size,
-            3 * embedding_size,
-            bias=False,
-        )
-
-        self.projection = nn.Linear(embedding_size, embedding_size)
-
-    def forward(self, x):
-        batch, positions, embedding_size = x.shape
-
-        # [batch, positions, 3 * embedding_size]
-        qkv = self.qkv(x)
-
-        # Each becomes [batch, positions, embedding_size].
-        q, k, v = qkv.chunk(3, dim=-1)
-
-        # Each becomes [batch, heads, positions, head_size].
-        q = q.reshape(
-            batch, positions, self.num_heads, self.head_size
-        ).transpose(1, 2)
-
-        k = k.reshape(
-            batch, positions, self.num_heads, self.head_size
-        ).transpose(1, 2)
-
-        v = v.reshape(
-            batch, positions, self.num_heads, self.head_size
-        ).transpose(1, 2)
-
-        output = F.scaled_dot_product_attention(
-            q,
-            k,
-            v,
-            is_causal=True,
-            dropout_p = 0.1 if self.training else 0.0
-        )
-
-        combined = output.transpose(1, 2).reshape(
-            batch, positions, embedding_size
-        )
-
-        return self.projection(combined), None
-    
 class TransformerBlock(nn.Module):
     def __init__(self, embedding_size, num_heads):
         super().__init__()
@@ -77,13 +24,13 @@ class TransformerBlock(nn.Module):
         self.dropout = nn.Dropout(0.2)
 
     def forward(self, x):
-        attended, weights = self.attention(self.norm1(x))
+        attended = self.attention(self.norm1(x))
         x = x + self.dropout(attended)
 
         feed_forward_output = self.feed_forward(self.norm2(x))
         x = x + self.dropout(feed_forward_output)
 
-        return x, weights
+        return x
 
 
 class TransformerLanguageModel(nn.Module):
@@ -132,7 +79,7 @@ class TransformerLanguageModel(nn.Module):
         x = self.embedding_dropout(x)
 
         for block in self.blocks:
-            x, weights = block(x)
+            x = block(x)
         scores = self.output_layer(self.final_norm(x))
 
-        return scores, weights
+        return scores

@@ -7,9 +7,10 @@ from pathlib import Path
 
 import torch
 
-from train_transformer import ROOT, capture_rng, save_checkpoint
-from transformer_model import TransformerLanguageModel
-from text_tokenizer import tokenizer_from_checkpoint
+from llm.checkpoints import capture_rng, save_checkpoint
+from llm.paths import ROOT
+from llm.transformer_model import TransformerLanguageModel
+from llm.text_tokenizer import tokenizer_from_checkpoint
 
 
 def prepare(source, output_dir, seed=42, context_size=64):
@@ -48,7 +49,7 @@ def prepare(source, output_dir, seed=42, context_size=64):
     config = dict(batch_size=32, eval_every=1000, eval_batches=50, learning_rate=0.0003)
     config.update(original.get("training_config", {}))
     # Deliberately do not load any source optimizer, step, loss, or RNG state.
-    optimizer = torch.optim.Adam(model.parameters(), lr=config["learning_rate"])
+    optimizer = torch.optim.AdamW(model.parameters(), lr=config["learning_rate"], weight_decay=0.05)
     train_rng = torch.Generator().manual_seed(seed)
     payload = dict(
         format_version=3,
@@ -79,7 +80,7 @@ def prepare(source, output_dir, seed=42, context_size=64):
     save_checkpoint(path, payload)
     print(f"Prepared {path}\nArchitecture: {architecture}")
     print(
-        f"Fresh Adam optimizer; learning rate: {config['learning_rate']}; "
+        f"Fresh {type(optimizer).__name__} optimizer; learning rate: {config['learning_rate']}; weight decay: {optimizer.param_groups[0]['weight_decay']}; "
         "step: 0. No training performed."
     )
     return path
@@ -87,10 +88,8 @@ def prepare(source, output_dir, seed=42, context_size=64):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--source", type=Path, default=ROOT / "experiments" / "transformer_finetune" / "best.pt"
-    )
-    parser.add_argument("--context-size", type=int, default=64)
+    parser.add_argument("--source", type=Path, required=True, help="Checkpoint to extend context length")
+    parser.add_argument("--context-size", type=int, required=True, help="New context length (must be larger than the source checkpoint's context)")
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()

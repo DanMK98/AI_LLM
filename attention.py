@@ -1,48 +1,8 @@
+"""Run the original single-head attention demonstration."""
+
 import torch
-import torch.nn as nn
 
-
-class CausalSelfAttention(nn.Module):
-    def __init__(self, embedding_size, head_size):
-        super().__init__()
-
-        self.query = nn.Linear(embedding_size, head_size, bias=False)
-        self.key = nn.Linear(embedding_size, head_size, bias=False)
-        self.value = nn.Linear(embedding_size, head_size, bias=False)
-
-        self.head_size = head_size
-
-    def forward(self, x):
-        # x shape: (batch, characters, embedding_size)
-        sequence_length = x.shape[1]
-
-        q = self.query(x)
-        k = self.key(x)
-        v = self.value(x)
-
-        # Compare every position's query with every position's key.
-        scores = q @ k.transpose(-2, -1)
-        scores = scores / (self.head_size ** 0.5)
-
-        # Allow each position to see itself and earlier positions only.
-        allowed = torch.tril(
-            torch.ones(
-                sequence_length,
-                sequence_length,
-                device=x.device,
-                dtype=torch.bool,
-            )
-        )
-
-        scores = scores.masked_fill(~allowed, float("-inf"))
-
-        # Each row becomes a probability distribution over positions.
-        weights = torch.softmax(scores, dim=-1)
-
-        # Mix the value vectors using those weights.
-        output = weights @ v
-
-        return output, weights
+from llm.attention import CausalSelfAttention
 
 
 # Run this demonstration only when executing attention.py directly.
